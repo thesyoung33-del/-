@@ -1,0 +1,22 @@
+import * as MW from './online.js';
+const names={mole:'두더지 팡팡',fortress:'포트리스',bungeoppang:'붕어빵 팡팡',rainbow:'무지개 팡팡',snow:'스노우 라이더',block:'블록 팡팡',memory:'기억 팡팡',number:'숫자 탐험대',hangul:'한글 소나기',fruit:'과일 왕국',candy:'달콤 팡팡',maze:'미로 탐험대',cross:'길 건너 대모험'};
+const current=location.pathname.split('/').pop().replace('.html','');
+const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
+let uid='',cursor=0,busy=false,stopped=false;
+const panel=document.createElement('details');panel.style.cssText='position:fixed;right:12px;bottom:12px;z-index:10000;max-width:min(340px,85vw);max-height:45vh;overflow:auto;background:#173b65;color:white;border:1px solid #8ca9cf;border-radius:12px;padding:10px;font:14px sans-serif;box-shadow:0 3px 12px #0004';
+const summary=document.createElement('summary'), list=document.createElement('div'), status=document.createElement('small');summary.textContent='🔔 통합 알림';panel.append(summary,status,list);panel.hidden=true;document.body.append(panel);
+
+const board=document.createElement('div');
+board.setAttribute('role','status');board.setAttribute('aria-live','polite');
+board.style.cssText='position:fixed;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);width:min(96vw,1100px);box-sizing:border-box;z-index:2147483646;pointer-events:none;background:#10243d;color:#ffe56b;border:2px solid #eac64b;border-radius:0 0 14px 14px;padding:8px 14px;text-align:center;font:800 clamp(16px,2.3vw,26px)/1.35 system-ui,sans-serif;box-shadow:0 4px 14px #0005;overflow-wrap:anywhere;display:none';
+const tag=document.createElement('div');tag.textContent='🏆 미추홀 기록 전광판';tag.style.cssText='font-size:12px;letter-spacing:1px;color:#fff';const messageLine=document.createElement('div');board.append(tag,messageLine);document.body.append(board);
+let boardTimer;const queue=[];let showing=false;
+function showBoard(t){queue.push(t);if(queue.length>10)queue.shift();if(!showing)nextBoard()}
+function nextBoard(){if(!queue.length){showing=false;board.style.display='none';return}showing=true;messageLine.textContent=queue.shift();board.style.display='block';boardTimer=setTimeout(nextBoard,6500)}
+window.addEventListener('michoo-record-banner',e=>{if(typeof e.detail==='string')showBoard(e.detail)});
+function clearBoard(){clearTimeout(boardTimer);queue.length=0;showing=false;board.style.display='none'}
+
+function render(){const h=read('michoo.global.history.'+uid)||[];summary.textContent='🔔 통합 알림 ('+h.length+')';list.replaceChildren();for(const t of h){const p=document.createElement('p');p.textContent=t;list.append(p)}}
+function candidates(){const a=[];for(const game of Object.keys(names)){if(game===current)continue;if(game==='mole'){for(const d of ['easy','normal','hard'])for(const t of [30,60,90]){const mode=d+'_'+t,top=read('moleRankV34:'+uid+':'+mode)?.top;if(top?.id===uid)a.push({game,mode,top})}}else{const seen=read('michoo.rank.v2.'+game+'.'+uid)?.seen||{};for(const [mode,top] of Object.entries(seen))if(top?.id===uid)a.push({game,mode,top})}}return a}
+async function tick(){if(busy||stopped||document.hidden)return;busy=true;try{const p=await MW.resume();if(!p){panel.hidden=true;uid='';clearBoard();return}if(uid!==p.uid)clearBoard();uid=p.uid;panel.hidden=false;render();const a=candidates();status.textContent=a.length?'다른 게임의 확인된 1위 기록 '+a.length+'개 순차 확인':'다른 게임에서 확인된 내 1위 기록이 없어요.';if(!a.length)return;const {game,mode,top}=a[cursor++%a.length];const rows=await MW.rows(game,mode);if(stopped||MW.profile()?.uid!==uid)return;const winner=rows[0];if(!winner||winner.id===uid||winner.score<=top.score)return;const key='michoo.global.sent.'+uid;const sent=read(key)||{};const id=game+'/'+mode;if(sent[id]===top.score)return;sent[id]=top.score;localStorage.setItem(key,JSON.stringify(sent));const value=game==='number'?(1000000-winner.score)+'초':winner.score.toLocaleString()+(game==='fortress'?'승':game==='bungeoppang'?'원':'점');const message=names[game]+' ('+mode+') · '+winner.nickname+' 친구가 내 1위 기록을 넘었어요! '+value;const h=read('michoo.global.history.'+uid)||[];h.unshift(message);localStorage.setItem('michoo.global.history.'+uid,JSON.stringify(h.slice(0,30)));render();showBoard(message);}catch(e){status.textContent='통합 알림 조회 대기 · 다음 확인 때 재시도'}finally{busy=false}}
+setInterval(tick,20000);tick();window.addEventListener('pagehide',()=>stopped=true);window.addEventListener('pageshow',()=>{stopped=false;tick()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
