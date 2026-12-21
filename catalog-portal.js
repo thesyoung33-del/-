@@ -3,9 +3,10 @@ const grid=document.querySelector('.games'),status=document.getElementById('cata
 const originals=new Map([...grid.querySelectorAll('article')].map(a=>[a.querySelector('a.play').getAttribute('href').split('.')[0],a.cloneNode(true)]));
 let last='',busy=false;
 const specialGames=[
-{id:'santa-concert',title:'산타의 크리스마스 음악회',description:'산타와 함께 크리스마스 음악을 연주해요!',category:'모험',icon:'🎹',image:'santa-concert.webp',file:'santas-christmas-concert.html',online:false,visible:true,featured:false,order:900},
-{id:'santa-sleigh',title:'산타 썰매 대모험',description:'산타의 썰매를 타고 신나는 겨울 모험을 떠나요!',category:'모험',icon:'🛷',image:'santa-sleigh.webp',file:'santa-sleigh-run.html',online:false,visible:true,featured:false,order:901}
+{id:'santa-concert',title:'산타의 크리스마스 음악회',description:'산타와 함께 크리스마스 음악을 연주해요!',category:'모험',icon:'🎹',image:'santa-concert-card-v2.webp',file:'santas-christmas-concert.html',online:false,visible:true,featured:false,order:900},
+{id:'santa-sleigh',title:'산타 썰매 대모험',description:'산타의 썰매를 타고 신나는 겨울 모험을 떠나요!',category:'모험',icon:'🛷',image:'santa-sleigh-card-v2.webp',file:'santa-sleigh-run.html',online:false,visible:true,featured:false,order:901}
 ];
+const specialFiles=new Set(specialGames.map(game=>game.file));
 function draw(rows){
 const byId=new Map(rows.map(r=>[r.id,r]));
 for(const special of specialGames){
@@ -19,11 +20,12 @@ const original=originals.get(r.id),a=original?original.cloneNode(true):document.
 if(!original){a.className='game';a.innerHTML='<div class="art c0"></div><div class="info"><small></small><h3></h3><p></p><a class="play">▶ 게임 시작</a></div>';}
 a.dataset.cat=r.category;a.dataset.name=r.title;a.dataset.online=String(r.online);
 a.querySelector('h3').textContent=r.title;a.querySelector('p').textContent=r.description;
-a.querySelector('small').textContent=r.id.startsWith('santa-')?'크리스마스 특별 게임':r.category+' · '+(r.online?'온라인':'일반');
+const isSanta=specialFiles.has(r.file);
+a.classList.toggle('santa-game',isSanta);
+a.querySelector('small').textContent=isSanta?'크리스마스 특별 게임':r.category+' · '+(r.online?'온라인':'일반');
 const art=a.querySelector('.art');
 if(r.image&&validImage(r.image)){
 const img=document.createElement('img');img.src=r.image;img.alt=r.title;
-if(r.id.startsWith('santa-')){a.classList.add('santa-game');}
 art.replaceChildren(img);
 }else if(!original||r.icon!==defaults.find(x=>x.id===r.id)?.icon){art.textContent=r.icon||'🎮';}
 a.querySelector('a').href=r.file+'?v=115';
