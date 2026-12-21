@@ -35,4 +35,4 @@ function showStudent(p){form.hidden=!!p;logout.hidden=!p;studentStatus.textConte
 form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('button');b.disabled=true;try{showStudent(await MW.login($('studentNick').value,$('studentClass').value))}catch(e){studentStatus.textContent='연결 실패: '+e.message}finally{b.disabled=false}};
 logout.onclick=async()=>{stop();try{await MW.logout();showStudent(null)}catch(e){studentStatus.textContent='로그아웃 실패: '+e.message}};
 MW.resume().then(showStudent).catch(e=>studentStatus.textContent='연결 확인 실패: '+e.message);
-</script><script type="module" src="./global-alerts.js?v=1081"></script><p id="catalogStatus" style="text-align:center" role="status"></p><script type="module" src="./catalog-portal.js?v=116"></script></body></html>
+</script><script type="module" src="./global-alerts.js?v=1081"></script><p id="catalogStatus" style="text-align:center" role="status"></p><script type="module" src="./catalog-portal.js?v=117"></script></body></html>
