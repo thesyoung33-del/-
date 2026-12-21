@@ -7,6 +7,27 @@ const specialGames=[
 {id:'santa-sleigh',title:'산타 썰매 대모험',description:'산타의 썰매를 타고 신나는 겨울 모험을 떠나요!',category:'모험',icon:'🛷',image:'santa-sleigh-card-v2.webp',file:'santa-sleigh-run.html',online:false,visible:true,featured:false,order:901}
 ];
 const specialFiles=new Set(specialGames.map(game=>game.file));
+// Default artwork for these games; a valid image set by the administrator takes priority.
+const thumbnailByFile=new Map(Object.entries({
+  "block.html": "game-block-card-v1.webp",
+  "candy.html": "game-candy-card-v1.webp",
+  "fruit.html": "game-fruit-card-v1.webp",
+  "memory.html": "game-memory-card-v1.webp",
+  "hangul.html": "game-hangul-card-v1.webp",
+  "number.html": "game-number-card-v1.webp",
+  "maze.html": "game-maze-card-v1.webp",
+  "rainbow.html": "game-rainbow-card-v1.webp",
+  "cross.html": "game-cross-card-v1.webp",
+  "animal.html": "game-animal-card-v1.webp",
+  "dino.html": "game-dino-card-v1.webp",
+  "feed.html": "game-feed-card-v1.webp",
+  "matchfruit.html": "game-matchfruit-card-v1.webp",
+  "snow.html": "game-snow-card-v1.webp",
+  "gem.html": "game-gem-card-v1.webp",
+  "coloring.html": "game-coloring-card-v1.webp",
+  "pixel.html": "game-pixel-card-v1.webp",
+  "star.html": "game-star-card-v1.webp"
+}));
 function draw(rows){
 const byId=new Map(rows.map(r=>[r.id,r]));
 for(const special of specialGames){
@@ -22,10 +43,13 @@ a.dataset.cat=r.category;a.dataset.name=r.title;a.dataset.online=String(r.online
 a.querySelector('h3').textContent=r.title;a.querySelector('p').textContent=r.description;
 const isSanta=specialFiles.has(r.file);
 a.classList.toggle('santa-game',isSanta);
+a.classList.toggle('thumbnail-game',thumbnailByFile.has(r.file));
 a.querySelector('small').textContent=isSanta?'크리스마스 특별 게임':r.category+' · '+(r.online?'온라인':'일반');
 const art=a.querySelector('.art');
-if(r.image&&validImage(r.image)){
-const img=document.createElement('img');img.src=r.image;img.alt=r.title;
+const image=r.image&&validImage(r.image)?r.image:thumbnailByFile.get(r.file);
+if(image){
+const img=document.createElement('img');img.src=image;img.alt=r.title;img.decoding='async';
+if(thumbnailByFile.has(r.file))img.loading='lazy';
 art.replaceChildren(img);
 }else if(!original||r.icon!==defaults.find(x=>x.id===r.id)?.icon){art.textContent=r.icon||'🎮';}
 a.querySelector('a').href=r.file+'?v=115';
