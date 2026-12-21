@@ -52,7 +52,7 @@ const img=document.createElement('img');img.src=image;img.alt=r.title;img.decodi
 if(thumbnailByFile.has(r.file))img.loading='lazy';
 art.replaceChildren(img);
 }else if(!original||r.icon!==defaults.find(x=>x.id===r.id)?.icon){art.textContent=r.icon||'🎮';}
-a.querySelector('a').href=r.file+(r.file==='candy.html'?'?v=300':'?v=115');
+a.querySelector('a').href=r.file+(r.file==='candy.html'?'?v=302':'?v=115');
 frag.append(a);
 }
 grid.replaceChildren(frag);document.querySelector('#search').dispatchEvent(new Event('input'));
