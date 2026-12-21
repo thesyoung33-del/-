@@ -9,8 +9,9 @@ const specialGames=[
 function draw(rows){
 const byId=new Map(rows.map(r=>[r.id,r]));
 for(const special of specialGames){
-const existing=byId.get(special.id);
-byId.set(special.id,{...special,...existing,image:special.image});
+const existing=byId.get(special.id)||[...byId.values()].find(r=>r.file===special.file);
+if(existing){byId.delete(existing.id);byId.set(existing.id,{...special,...existing,id:existing.id,image:special.image});}
+else byId.set(special.id,special);
 }
 const frag=document.createDocumentFragment();
 for(const r of ordered([...byId.values()]).filter(r=>r.visible&&validFile(r.file)&&categories.includes(r.category))){
