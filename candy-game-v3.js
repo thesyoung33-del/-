@@ -156,7 +156,7 @@ function showHint(automatic=false){
 }
 function startGame(stage,practice=false){
  unlockAudio();if(!MODES[mode])mode='normal';stage=Math.max(1,Math.min(100,Number(stage)||1));if(stage>unlocked()&&!practice)practice=true;
- token++;selectedStage=stage;setWorld(Math.floor((stage-1)/20));game=new CandyGame(mode,stage,0,practice);selection=-1;cursor=0;hints=[];keyboard=false;busy=false;hammer=1;shuffle=1;hammerArmed=false;pointer=null;lastAction=Date.now();$('effects').replaceChildren();store();
+ token++;$('game').dataset.mode=mode;$('game').querySelector('.special-guide h2').textContent=mode==='easy'?'새싹 게임 도움':'특수 캔디';selectedStage=stage;setWorld(Math.floor((stage-1)/20));game=new CandyGame(mode,stage,0,practice);selection=-1;cursor=0;hints=[];keyboard=false;busy=false;hammer=1;shuffle=1;hammerArmed=false;pointer=null;lastAction=Date.now();$('effects').replaceChildren();store();
  $('gameTitle').textContent=WORLDS[world].name+' · '+stage+'단계';$('gameMode').textContent=MODES[mode].name+(practice?' · 연습 모드':' 모드');$('gameRule').textContent=mode==='easy'?'같은 캔디 두 개를 찾아요. 멀리 있어도 괜찮아요!':'옆 칸의 캔디를 바꿔 가로·세로 3개 이상 모아요.';
  $('missionGuide').textContent=practice?'연습 기록은 순위에 반영하지 않아요. 이동 횟수는 무제한이에요.':'미션을 모두 달성하면 다음 단계가 열려요.';
  $('calmText').textContent=mode==='easy'?'시간과 이동 제한이 없어요. 틀려도 괜찮아요.':'필요하면 힌트를 사용하고, 설정에서 효과를 줄일 수 있어요.';

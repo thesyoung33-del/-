@@ -139,3 +139,22 @@ footer{text-align:center;padding:22px 15px 35px;font-size:13px;color:#7c6680}
 @media(max-width:880px){.lobby-layout,.game-layout{grid-template-columns:1fr}.lobby-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.lobby-side .panel{margin:0}.lobby-side .records-panel{grid-column:1/-1}.game-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.game-side .panel{margin:0}.game-side .mission-panel{display:none}.compact-missions{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.compact-missions .chip{font-size:12px;font-weight:800;padding:7px 9px;border-radius:13px;background:#fff0d5;border:1px solid #f3d9ad;color:#6b461e}.compact-missions .chip.done{background:#dff6e6;border-color:#b9dfc3;color:#27613b}.board-wrap{max-width:545px}.hero-copy{padding:26px}.hero{min-height:285px}.hero-art{min-height:285px}.hero-progress{margin-top:17px}.panel{padding:17px}}
 @media(max-width:540px){body{font-size:15px}.shell{width:calc(100% - 20px)}.topbar{padding:10px;gap:5px}.brand{font-size:12px;gap:5px}.brand img{width:31px;height:31px}.top-actions{gap:5px}.topbar .icon-button,.back{min-height:39px;padding:7px 8px;font-size:12px}.hero{display:flex;flex-direction:column-reverse;min-height:unset;border-radius:23px}.hero-art{min-height:160px;height:170px;mask-image:none;-webkit-mask-image:none;background-position:center 45%}.hero-copy{padding:19px 17px}.hero h1{font-size:40px;margin-bottom:8px}.hero p{font-size:14px;margin-bottom:15px}.large{font-size:16px;padding:12px 17px;min-height:49px}.hero-progress{margin-top:15px}.progress-ring{width:52px;height:52px;border-width:4px}.progress-ring span{font-size:19px}.progress-ring small{font-size:8px}.panel{padding:14px;border-radius:19px}.mode-grid{gap:6px}.mode-card{padding:10px 3px;gap:4px;border-radius:13px}.mode-icon{width:43px;height:43px;font-size:25px}.mode-card b{font-size:16px}.mode-card span:not(.mode-icon){font-size:12px}.mode-card small{font-size:10px}.section-title h2,h2{font-size:19px}.section-title .subtle{font-size:11px}.world-grid{gap:4px}.world-card{border-radius:10px}.world-card b{font-size:10px;padding:5px 2px}.level-grid{gap:7px;padding:10px}.level-button{min-height:55px;font-size:17px}.world-heading h3{font-size:20px}.world-stars{font-size:13px}.lobby-side,.game-side{display:block}.lobby-side .panel,.game-side .panel{margin:0 0 14px}.game-banner{padding:14px 13px;border-radius:19px;margin-bottom:12px}.game-banner .icon-button{font-size:12px;padding:8px 10px;white-space:nowrap}.game-banner .subtle-button{padding:7px 9px;font-size:12px;min-height:37px}.game-mode{font-size:11px;margin-left:4px}.game-banner h1{font-size:25px}.game-banner p{font-size:12px}.play-panel{padding:10px}.hud{gap:5px;margin-bottom:7px}.hud-stat{min-height:57px;padding:6px}.hud-stat strong{font-size:22px}.play-message{font-size:14px;margin:5px 0;min-height:25px}.board-wrap{max-width:100%}#board{gap:2px;padding:5px;border-width:2px;border-radius:16px}.cell{padding:1px;border-width:1.5px;border-radius:7px}.cell .piece.logo-piece{border-width:2px;padding:2px}.cell.ice::before,.cell.chocolate::before{border-width:2px}.special-marker{padding:1px 3px;font-size:9px}.game-actions{gap:4px}.tool-btn{font-size:12px}.control-tip{font-size:10px;margin:12px 0 8px}.end-panel{padding:15px}.end-panel h1{font-size:30px}.dialog-content{padding:17px}}
 @media(max-width:350px){.brand span{display:none}.level-grid{gap:5px}.mode-card small{font-size:9px}.world-card b{font-size:9px}.game-actions{grid-template-columns:repeat(2,1fr)}}
+/* Keep the whole grid and move controls available on classroom landscape screens. */
+@media (min-width:881px){
+ body:has(#game:not([hidden])) .topbar{padding-top:6px;padding-bottom:6px}
+ .game-banner{padding:12px 22px;margin-bottom:10px}
+ .game-banner h1{font-size:30px;margin:4px 0;line-height:1.14}
+ .game-banner p{font-size:13px}
+ .game-banner .subtle-button{min-height:35px;padding:6px 10px}
+ .game-layout{gap:14px}
+ .play-panel{padding:12px}
+ .hud{margin-bottom:5px}
+ .hud-stat{min-height:54px;padding:5px}
+ .play-message{min-height:26px;margin:4px 0;font-size:15px}
+ .board-wrap{max-width:clamp(350px,calc(100dvh - 380px),580px)}
+ .control-tip{margin:11px 0 6px}
+ .tool-btn{min-height:43px;padding:7px 3px}
+}
+#game[data-mode="easy"] .special-guide .special-line{display:none}
+#game[data-mode="easy"] .game-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+#game[data-mode="easy"] #extraMoves{display:none}
