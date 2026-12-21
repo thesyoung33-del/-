@@ -168,15 +168,23 @@ export class CandyGame{
   const frames=[];let forced=initial.slice(),turnCombo=0;
   while((runs.length||forced.length)&&turnCombo<40){
    turnCombo++;this.combo=turnCombo;this.progress.combo=Math.max(this.progress.combo,turnCombo);
-   const clear=new Set(forced),create=new Map(),forcedSet=new Set(forced);let meteor=false,activated=[];
-   for(const group of this.groups(runs)){
+   const clear=new Set(forced),create=new Map(),forcedSet=new Set(forced);
+   const meteors=[],activated=[],powerHits=[],groups=this.groups(runs);
+   // Reserve all matched cells first: a meteor must hit one additional candy,
+   // not an already-matched tile or a gift.
+   for(const group of groups)for(const i of group.cells)clear.add(i);
+   for(const group of groups){
     const rs=group.runs,lines=rs.filter(r=>r.axis!=='square'),longest=[...lines].sort((a,b)=>b.cells.length-a.cells.length)[0];
     for(let i of group.cells)clear.add(i);
     let special=null,candidates=[...group.cells];
     if(longest?.cells.length>=5){special='logo';candidates=longest.cells}
     else if(lines.some(r=>r.axis==='h')&&lines.some(r=>r.axis==='v'))special='bomb';
     else if(longest?.cells.length===4){special=longest.axis==='h'?'rocketH':'rocketV';candidates=longest.cells}
-    else if(rs.some(r=>r.axis==='square')){meteor=true;const hit=this.board.map((p,i)=>p&&p.special!=='gift'&&!group.cells.has(i)?i:-1).filter(i=>i>=0);if(hit.length)clear.add(hit[this.int(hit.length)])}
+    else if(rs.some(r=>r.axis==='square')){
+     const source=rs.find(r=>r.axis==='square').cells.slice();
+     const hit=this.board.map((p,i)=>p&&p.special!=='gift'&&!clear.has(i)?i:-1).filter(i=>i>=0);
+     if(hit.length){const target=hit[this.int(hit.length)];clear.add(target);meteors.push({source,target})}
+    }
     if(special){
      const pos=[...preferred,...candidates].find(i=>candidates.includes(i)&&ordinary(this.board[i])&&!this.board[i].special&&!forcedSet.has(i)&&!create.has(i));
      if(pos!==undefined)create.set(pos,candy(special==='logo'?-1:this.board[pos].t,special));
@@ -186,20 +194,27 @@ export class CandyGame{
    const q=[...clear],seen=new Set(),add=i=>{if(i>=0&&i<this.board.length&&this.board[i]&&this.board[i].special!=='gift'&&!clear.has(i)){clear.add(i);q.push(i)}};
    for(let k=0;k<q.length;k++){
     const i=q[k],p=this.board[i];if(!p||!isPower(p)||seen.has(i))continue;seen.add(i);activated.push(p.special);
-    if(p.special==='rocketH'){for(let j=this.r(i)*this.n;j<(this.r(i)+1)*this.n;j++)add(j)}
-    else if(p.special==='rocketV'){for(let j=this.c(i);j<this.board.length;j+=this.n)add(j)}
-    else if(p.special==='bomb'){for(let r=this.r(i)-1;r<=this.r(i)+1;r++)for(let c=this.c(i)-1;c<=this.c(i)+1;c++)if(r>=0&&r<this.n&&c>=0&&c<this.n)add(r*this.n+c)}
+    const effect={kind:p.special,origin:i,targets:[],color:p.t};
+    const hit=j=>{if(j>=0&&j<this.board.length&&this.board[j]&&this.board[j].special!=='gift'){effect.targets.push(j);add(j)}};
+    if(p.special==='rocketH'){for(let j=this.r(i)*this.n;j<(this.r(i)+1)*this.n;j++)hit(j)}
+    else if(p.special==='rocketV'){for(let j=this.c(i);j<this.board.length;j+=this.n)hit(j)}
+    else if(p.special==='bomb'){for(let r=this.r(i)-1;r<=this.r(i)+1;r++)for(let c=this.c(i)-1;c<=this.c(i)+1;c++)if(r>=0&&r<this.n&&c>=0&&c<this.n)hit(r*this.n+c)}
     else if(p.special==='logo'){
      let target=logoTarget==='all'?'all':Number.isInteger(logoTarget)&&logoTarget>=0?logoTarget:this.int(this.types);
-     for(let j=0;j<this.board.length;j++)if(target==='all'||this.board[j]?.t===target)add(j);
+     effect.color=target;
+     for(let j=0;j<this.board.length;j++)if(target==='all'||this.board[j]?.t===target)hit(j);
     }
+    powerHits.push(effect);
    }
    if(forced.length||activated.length)for(let i of create.keys())if(clear.has(i)&&forcedSet.has(i))create.delete(i);
    for(let i of create.keys())clear.delete(i);
    for(let i of [...clear])if(!this.board[i]||this.board[i].special==='gift')clear.delete(i);
    if(!clear.size&&!create.size)break;
    const made=[...create.values()].map(p=>p.special);
-   frames.push(this.frame('clear',{clear:[...clear],created:[...create.keys()],specials:made,activated,meteor,combo:turnCombo}));
+   // Keep exact origins and destinations for the visual timeline. No effect
+   // is allowed to pick its own target independently of the game engine.
+   const births=[...create].map(([origin,p])=>({origin,kind:p.special,color:p.t}));
+   frames.push(this.frame('clear',{clear:[...clear],created:[...create.keys()],specials:made,births,activated,meteor:meteors.length>0,meteors,powerHits,combo:turnCombo}));
    this.removeObstacles(clear);
    for(let i of clear){let p=this.board[i];if(p?.t>=0)this.progress.collect[p.t]++;this.board[i]=null}
    this.progress.special+=create.size;this.progress.logo+=made.filter(x=>x==='logo').length;

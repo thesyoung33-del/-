@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fff4e9">
 <title>미추홀 달콤 팡팡! · 디저트 왕국 대모험</title>
-<link rel="stylesheet" href="./candy-v3.css?v=2">
+<link rel="stylesheet" href="./candy-v3.css?v=3">
 </head>
 <body data-world="0">
 <header class="topbar">
@@ -78,7 +78,7 @@
     </div>
     <aside class="game-side">
       <section class="panel mission-panel"><div class="section-title"><h2>🎯 이번 미션</h2><span id="stageProgress" class="subtle"></span></div><div id="missions"></div><p id="missionGuide" class="muted tiny">미션을 모두 달성하면 다음 단계가 열려요.</p></section>
-      <section class="panel special-guide"><h2>특수 캔디</h2><div class="special-line"><span class="demo rocket">↔</span><div><b>4개 직선</b><small>로켓 · 가로/세로 한 줄</small></div></div><div class="special-line"><span class="demo bomb">★</span><div><b>L자·T자</b><small>별빛 폭탄 · 주변 제거</small></div></div><div class="special-line"><span class="demo logo"><img src="./candy-school-logo.webp" alt=""></span><div><b>5개 이상 직선</b><small>미추홀 캔디 · 같은 캔디 모두</small></div></div><div class="special-line"><span class="demo meteor">☄️</span><div><b>2×2 정사각형</b><small>별똥별 · 캔디 추가 제거</small></div></div><button id="gameHelp" class="secondary block">게임 방법 보기</button></section>
+      <section class="panel special-guide"><h2>특수 캔디</h2><div class="special-line"><span class="demo rocket">↔</span><div><b>4개 직선</b><small>로켓 · 가로/세로 한 줄</small></div></div><div class="special-line"><span class="demo bomb">★</span><div><b>L자·T자</b><small>별빛 폭탄 · 주변 제거</small></div></div><div class="special-line"><span class="demo logo"><img src="./candy-school-logo.webp" alt=""></span><div><b>5개 이상 직선</b><small>미추홀 캔디 · 같은 캔디 모두</small></div></div><div class="special-line"><span class="demo meteor">☄️</span><div><b>2×2 정사각형</b><small>별똥별 · 날아가 한 캔디 명중</small></div></div><button id="gameHelp" class="secondary block">게임 방법 보기</button></section>
       <section class="panel calm-panel"><b>천천히 해도 괜찮아요!</b><p id="calmText">필요하면 힌트와 설정을 사용해요.</p><div class="inline-actions"><button id="soundToggle" class="secondary">🔊 소리</button><button id="motionToggle" class="secondary">✨ 효과</button></div></section>
     </aside>
   </div>
@@ -94,7 +94,7 @@
 <dialog id="settings" aria-labelledby="settingsTitle">
   <form method="dialog" class="dialog-content"><div class="section-title"><h2 id="settingsTitle">게임 설정</h2><button class="icon-button close" value="close" aria-label="닫기">✕</button></div>
     <p class="muted">학생에게 편안한 플레이 환경을 선택해 주세요.</p>
-    <label class="switch-row"><span><b>효과 줄이기</b><small>짧고 부드러운 애니메이션</small></span><input type="checkbox" id="settingMotion"></label>
+    <label class="switch-row"><span><b>효과 줄이기</b><small>별똥별·빛줄기 등 화려한 연출을 생략해요.</small></span><input type="checkbox" id="settingMotion"></label>
     <label class="switch-row"><span><b>효과음</b><small>매칭·특수 효과 소리</small></span><input type="checkbox" id="settingSound"></label>
     <label class="switch-row"><span><b>배경 음악</b><small>잔잔한 오리지널 멜로디</small></span><input type="checkbox" id="settingMusic"></label>
     <label class="switch-row"><span><b>음성 안내</b><small>미션과 응원 문구 읽기</small></span><input type="checkbox" id="settingVoice"></label>
@@ -104,10 +104,10 @@
     <button value="close" class="primary block">확인</button>
   </form>
 </dialog>
-<dialog id="help" aria-labelledby="helpTitle"><form method="dialog" class="dialog-content"><div class="section-title"><h2 id="helpTitle">달콤 팡팡! 게임 방법</h2><button class="icon-button close" value="close" aria-label="닫기">✕</button></div><div class="help-candy-row" id="helpCandy"></div><h3>🌱 새싹 모드</h3><p>같은 모양의 캔디 두 개를 누르면 팡! 멀리 떨어져 있어도 괜찮아요.</p><h3>🌈 무지개 · 🔥 대모험</h3><p>서로 이웃한 캔디를 바꿔 같은 캔디 3개 이상을 가로 또는 세로로 연결해요. 성공한 이동만 횟수가 줄어요.</p><ul><li><b>4개 직선:</b> 로켓 캔디가 나타나요.</li><li><b>2×2:</b> 별똥별이 한 캔디를 더 제거해요.</li><li><b>L자·T자:</b> 별빛 폭탄이 만들어져요.</li><li><b>직선 5개 이상:</b> 미추홀 학교 로고가 있는 미추홀 캔디가 나타나요! 옆 캔디와 바꾸면 같은 색 전부 제거, 미추홀 캔디 두 개를 바꾸면 게임판 전체가 팡!</li><li><b>얼음과 초콜릿:</b> 해당 칸(초콜릿은 주변 칸도 가능)을 매칭해 제거해요.</li><li><b>선물 상자:</b> 밑의 캔디를 없애 맨 아래까지 내려보내요.</li></ul><p class="tiny muted">키보드는 방향키나 WASD로 움직이고 Enter 또는 Space로 캔디를 선택하세요. Esc는 선택을 취소합니다. 망치와 섞기는 단계당 한 번, 오늘의 선물은 이동 횟수를 늘리는 무료 아이템입니다.</p><button value="close" class="primary block">알겠어요!</button></form></dialog>
+<dialog id="help" aria-labelledby="helpTitle"><form method="dialog" class="dialog-content"><div class="section-title"><h2 id="helpTitle">달콤 팡팡! 게임 방법</h2><button class="icon-button close" value="close" aria-label="닫기">✕</button></div><div class="help-candy-row" id="helpCandy"></div><h3>🌱 새싹 모드</h3><p>같은 모양의 캔디 두 개를 누르면 팡! 멀리 떨어져 있어도 괜찮아요.</p><h3>🌈 무지개 · 🔥 대모험</h3><p>서로 이웃한 캔디를 바꿔 같은 캔디 3개 이상을 가로 또는 세로로 연결해요. 성공한 이동만 횟수가 줄어요.</p><ul><li><b>4개 직선:</b> 로켓 캔디가 나타나요.</li><li><b>2×2:</b> 꼬리 달린 별똥별이 맞춘 자리에서 날아가 무작위 캔디 하나를 터뜨려요.</li><li><b>L자·T자:</b> 별빛 폭탄이 만들어져요.</li><li><b>직선 5개 이상:</b> 미추홀 학교 로고가 있는 미추홀 캔디가 나타나요! 옆 캔디와 바꾸면 같은 색 전부 제거, 미추홀 캔디 두 개를 바꾸면 게임판 전체가 팡!</li><li><b>얼음과 초콜릿:</b> 해당 칸(초콜릿은 주변 칸도 가능)을 매칭해 제거해요.</li><li><b>선물 상자:</b> 밑의 캔디를 없애 맨 아래까지 내려보내요.</li></ul><p class="tiny muted">키보드는 방향키나 WASD로 움직이고 Enter 또는 Space로 캔디를 선택하세요. Esc는 선택을 취소합니다. 망치와 섞기는 단계당 한 번, 오늘의 선물은 이동 횟수를 늘리는 무료 아이템입니다.</p><button value="close" class="primary block">알겠어요!</button></form></dialog>
 <dialog id="leaveDialog" aria-labelledby="leaveTitle"><form method="dialog" class="dialog-content"><h2 id="leaveTitle">모험 지도로 돌아갈까요?</h2><p>현재 진행 중인 단계는 다시 시작해야 하지만, 완료한 단계와 별 기록은 그대로 저장됩니다.</p><div class="inline-actions"><button value="cancel" class="secondary">계속하기</button><button value="leave" class="primary">지도 돌아가기</button></div></form></dialog>
 <footer>미추홀학교 디지털데이 · 달콤 팡팡! 디저트 왕국 대모험</footer>
-<script type="module" src="./candy-game-v3.js?v=2"></script>
+<script type="module" src="./candy-game-v3.js?v=3"></script>
 <script type="module" src="./global-alerts.js?v=1081"></script>
 </body>
 </html>

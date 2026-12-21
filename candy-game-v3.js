@@ -1,4 +1,5 @@
-import {CandyGame,CANDIES,WORLDS,MODES,goalLabel,levelFor} from './candy-engine-v3.js?v=1';
+import {CandyGame,CANDIES,WORLDS,MODES,goalLabel,levelFor} from './candy-engine-v3.js?v=2';
+import {candyEffects} from './candy-fx-v1.js?v=1';
 const $=id=>document.getElementById(id);
 const STORE='michoo.candy.kingdom.v3', REC='michoo.candy.kingdom.records.v3', SETTINGS='michoo.candy.kingdom.settings.v3';
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}};
@@ -12,6 +13,7 @@ let settings={motion:window.matchMedia?.('(prefers-reduced-motion: reduce)').mat
 settings.delay=[3,5,8,12].includes(+settings.delay)?+settings.delay:5;
 let mode=MODES[data.mode]?data.mode:'normal',world=0,selectedStage=1,game=null,screenName='start',online=null,busy=false,selection=-1,cursor=0,hints=[],pointer=null,suppressClickUntil=0,keyboard=false,token=0,lastAction=Date.now(),hammer=1,shuffle=1,hammerArmed=false,lastResult=null;
 let audio=null,musicTimer=null,noteIndex=0,currentCells=[];
+const fx=candyEffects($('effects'),()=>currentCells);
 const specialNames={logo:'미추홀 캔디',rocketH:'가로 로켓 캔디',rocketV:'세로 로켓 캔디',bomb:'별빛 폭탄 캔디',gift:'선물 상자'};
 const art=w=>'./candy-world-'+WORLDS[w].art+'.webp';
 const src=t=>'./candy-piece-'+t+'.webp';
@@ -96,7 +98,7 @@ function ensureCells(){
 function pieceEl(p){
  let d=document.createElement('span');d.className='piece';if(p.special==='logo'){d.classList.add('logo-piece');let im=document.createElement('img');im.src='./candy-school-logo.webp';im.alt='';d.append(im)}
  else if(p.special==='gift'){d.classList.add('gift-piece');d.textContent='🎁'}
- else {let im=makeImg(p.t),fallback=document.createElement('span');fallback.className='fallback-candy';fallback.textContent=CANDIES[p.t].shape;im.onerror=()=>d.classList.add('sprite-failed');d.append(im,fallback);if(p.special){let s=document.createElement('span');s.className='special-marker'+(p.special==='bomb'?' bomb':'');s.textContent=p.special==='rocketH'?'↔':p.special==='rocketV'?'↕':'★';d.append(s)}}
+ else {let im=makeImg(p.t),fallback=document.createElement('span');fallback.className='fallback-candy';fallback.textContent=CANDIES[p.t].shape;im.onerror=()=>d.classList.add('sprite-failed');d.append(im,fallback);if(p.special){d.classList.add(p.special==='bomb'?'bomb-piece':p.special==='rocketH'?'rocket-h-piece':'rocket-v-piece');let s=document.createElement('span');s.className='special-marker'+(p.special==='bomb'?' bomb':'');s.textContent=p.special==='rocketH'?'↔':p.special==='rocketV'?'↕':'★';d.append(s)}}
  return d;
 }
 function renderBoard(frame=null){
@@ -111,11 +113,10 @@ function renderBoard(frame=null){
  }
  if(restore)currentCells[cursor]?.focus({preventScroll:true});
 }
-function spark(frame){
- if(settings.motion)return;const layer=$('effects'),n=game.n;
- for(let i of (frame.clear||[]).slice(0,22))for(let k=0;k<4;k++){let span=document.createElement('span');span.className='spark';span.style.left=((game.c(i)+.5)/n*100)+'%';span.style.top=((game.r(i)+.5)/n*100)+'%';span.style.setProperty('--dx',(Math.random()*70-35)+'px');span.style.setProperty('--dy',(Math.random()*70-35)+'px');span.style.setProperty('--spark',CANDIES[(frame.board[i]?.t??0)>=0?frame.board[i].t:2]?.color||'#ffd85b');layer.append(span);setTimeout(()=>span.remove(),600)}
- if(frame.activated?.includes('logo')){let wave=document.createElement('div');wave.className='logo-wave';layer.append(wave);setTimeout(()=>wave.remove(),520)}
- if(frame.combo>1){let d=document.createElement('div');d.className='combo-float';d.textContent=frame.combo+' 연쇄 콤보!';layer.append(d);setTimeout(()=>d.remove(),800)}
+function effectSound(kind){
+ if(!settings.sound)return;unlockAudio();
+ const notes=kind==='meteor'?[440,587,784,1047,1319]:kind==='impact'?[523,349,262]:kind==='rocket'?[330,494,740,1109]:kind==='bomb'?[330,247,165]:kind==='logo'?[523,659,784,1047,1319,1568]:[523,784,1047];
+ notes.forEach((f,i)=>tone(f,i*(kind==='meteor'?.108:.055),kind==='impact'||kind==='bomb'?.045:.026,kind==='meteor'?.19:.16,kind==='impact'||kind==='bomb'?'triangle':'sine'));
 }
 function frameMessage(f){
  if(f.kind==='shuffle')return '새로운 캔디로 섞었어요!';
@@ -124,6 +125,8 @@ function frameMessage(f){
  if(f.activated?.includes('logo'))return '🌈 미추홀 캔디 파워!';
  if(f.specials?.includes('bomb'))return '💥 별빛 폭탄 캔디 탄생!';
  if(f.specials?.some(s=>s.startsWith('rocket')))return '🚀 로켓 캔디 탄생!';
+ if(f.activated?.includes('bomb'))return '💥 별빛 폭탄! 주변 캔디 팡!';
+ if(f.activated?.some(s=>s.startsWith('rocket')))return '🚀 로켓 발사! 한 줄을 팡!';
  if(f.activated?.length)return '특수 캔디 파워! 팡팡!';
  if(f.meteor)return '☄️ 별똥별 팡!';
  if(f.combo>1)return '✨ '+f.combo+' 연쇄 콤보!';
@@ -131,13 +134,50 @@ function frameMessage(f){
  return null;
 }
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+// The UI plays the engine's exact frame timeline: launch, impact, clear, fall.
 async function animate(result){
  if(!result.ok){msg(result.reason||'다른 캔디를 골라요.');sound('bad');renderBoard();return false}
  busy=true;const my=token;selection=-1;hints=[];hammerArmed=false;renderHud();
- for(let f of result.frames){if(my!==token||screenName!=='game')return false;renderBoard(f);let text=frameMessage(f);if(text)msg(text);if(f.kind==='clear'){spark(f);sound(f.specials?.length||f.activated?.length||f.meteor?'special':'pop',f.combo||1)}if(f.gifts)sound('special');
-  await sleep(settings.motion?1:f.kind==='clear'?220:f.kind==='fall'?210:f.kind==='swap'?100:150);
+ const active=()=>my===token&&screenName==='game';
+ for(const f of result.frames){
+  if(!active())return false;
+  if(f.kind==='clear'&&!settings.motion){
+   fx.clear();
+   const meteors=f.meteors||[],powers=f.powerHits||[],departed=new Set();
+   if(meteors.length){
+    const clear=new Set(f.clear||[]);
+    for(const m of meteors)for(const i of m.source)if(clear.has(i))departed.add(i);
+    // Show the matched square disappearing while the target remains on screen.
+    renderBoard({...f,clear:[...departed],created:[]});
+    msg('☄️ 별똥별 출발! 다른 캔디를 찾아가요!');
+    fx.pops({...f,clear:[...departed],combo:1});
+    effectSound('meteor');
+    const duration=fx.meteorFlights(meteors);
+    await sleep(duration||1);if(!active())return false;
+    for(const m of meteors)departed.add(m.target);
+    renderBoard({...f,clear:[...departed],created:[]});
+    if(!settings.motion){fx.meteorImpact(meteors);effectSound('impact')}
+    msg('☄️ 별똥별 명중! 팡!');
+   }else renderBoard({...f,clear:[],created:[]});
+   if(powers.length&&!settings.motion){
+    const kind=powers.some(p=>p.kind==='logo')?'logo':powers.some(p=>p.kind==='bomb')?'bomb':'rocket';
+    msg(kind==='logo'?'🌈 미추홀 캔디 파워!':kind==='bomb'?'💥 별빛 폭탄!':'🚀 로켓 발사!');
+    effectSound(kind);const duration=fx.powers(f);
+    await sleep(Math.min(duration,340));if(!active())return false;
+   }
+   renderBoard(f);
+   if(!settings.motion){fx.births(f);fx.pops(f,[...departed]);if(!powers.length&&!meteors.length)sound(f.specials?.length?'special':'pop',f.combo||1)}
+   if(f.specials?.length){const message=frameMessage(f);if(message)msg(message)}
+   else if(!meteors.length&&!powers.length){const message=frameMessage(f);if(message)msg(message)}
+   await sleep(settings.motion?1:f.births?.length?365:meteors.length?285:powers.length?285:225);
+  }else{
+   renderBoard(f);const message=frameMessage(f);if(message)msg(message);
+   if(f.kind==='clear')sound(f.specials?.length||f.activated?.length||f.meteor?'special':'pop',f.combo||1);
+   if(f.gifts)sound('special');
+   await sleep(settings.motion?1:f.kind==='fall'?235:f.kind==='swap'?100:150);
+  }
  }
- if(my!==token||screenName!=='game')return false;
+ if(!active())return false;
  busy=false;lastAction=Date.now();renderBoard();renderHud();
  if(game.status!=='playing')finish();else if(game.mode==='easy')msg('참 잘했어요! 같은 캔디를 또 찾아요.');
  return true
@@ -156,7 +196,7 @@ function showHint(automatic=false){
 }
 function startGame(stage,practice=false){
  unlockAudio();if(!MODES[mode])mode='normal';stage=Math.max(1,Math.min(100,Number(stage)||1));if(stage>unlocked()&&!practice)practice=true;
- token++;$('game').dataset.mode=mode;$('game').querySelector('.special-guide h2').textContent=mode==='easy'?'새싹 게임 도움':'특수 캔디';selectedStage=stage;setWorld(Math.floor((stage-1)/20));game=new CandyGame(mode,stage,0,practice);selection=-1;cursor=0;hints=[];keyboard=false;busy=false;hammer=1;shuffle=1;hammerArmed=false;pointer=null;lastAction=Date.now();$('effects').replaceChildren();store();
+ token++;$('game').dataset.mode=mode;$('game').querySelector('.special-guide h2').textContent=mode==='easy'?'새싹 게임 도움':'특수 캔디';selectedStage=stage;setWorld(Math.floor((stage-1)/20));game=new CandyGame(mode,stage,0,practice);selection=-1;cursor=0;hints=[];keyboard=false;busy=false;hammer=1;shuffle=1;hammerArmed=false;pointer=null;lastAction=Date.now();fx.clear();store();
  $('gameTitle').textContent=WORLDS[world].name+' · '+stage+'단계';$('gameMode').textContent=MODES[mode].name+(practice?' · 연습 모드':' 모드');$('gameRule').textContent=mode==='easy'?'같은 캔디 두 개를 찾아요. 멀리 있어도 괜찮아요!':'옆 칸의 캔디를 바꿔 가로·세로 3개 이상 모아요.';
  $('missionGuide').textContent=practice?'연습 기록은 순위에 반영하지 않아요. 이동 횟수는 무제한이에요.':'미션을 모두 달성하면 다음 단계가 열려요.';
  $('calmText').textContent=mode==='easy'?'시간과 이동 제한이 없어요. 틀려도 괜찮아요.':'필요하면 힌트를 사용하고, 설정에서 효과를 줄일 수 있어요.';
@@ -183,14 +223,14 @@ function finish(){
  renderRanking();screen('end');if(won){sound('win');voice('정말 잘했어요! 단계 성공!')}else voice('괜찮아요. 다시 도전해 볼까요?');
  if(!practice&&game.score>0)online?.complete(onlineKey(mode,game.stage),Math.round(game.score));else online?.skip(practice?'연습 모드 · 온라인 순위 미반영':'온라인 순위 미반영');
 }
-function goLobby(){token++;busy=false;hammerArmed=false;selection=-1;hints=[];pointer=null;if('speechSynthesis'in window)try{speechSynthesis.cancel()}catch{};game=null;setWorld(Math.floor((unlocked()-1)/20));selectedStage=unlocked();screen('start');renderLobby()}
+function goLobby(){token++;fx.clear();busy=false;hammerArmed=false;selection=-1;hints=[];pointer=null;if('speechSynthesis'in window)try{speechSynthesis.cancel()}catch{};game=null;setWorld(Math.floor((unlocked()-1)/20));selectedStage=unlocked();screen('start');renderLobby()}
 function resultText(){if(!lastResult)return '';return '🍬 미추홀 달콤 팡팡! · 디저트 왕국 대모험\n'+lastResult.name+' · '+modeLabel(lastResult.mode)+' '+lastResult.stage+'단계\n'+lastResult.score.toLocaleString()+'점 · '+(lastResult.won?'성공! 별 '+lastResult.stars+'개':'도전 종료')+(lastResult.practice?' (연습)':'')}
 async function copyResult(){try{await navigator.clipboard.writeText(resultText());$('status').textContent='기록을 복사했어요!'}catch{window.prompt('기록을 복사하세요.',resultText())}}
 function savePng(){
  if(!lastResult)return;let c=document.createElement('canvas');c.width=900;c.height=560;let ctx=c.getContext('2d');let grad=ctx.createLinearGradient(0,0,900,560);grad.addColorStop(0,'#fff0ca');grad.addColorStop(1,'#f0d9ff');ctx.fillStyle=grad;ctx.fillRect(0,0,900,560);CANDIES.forEach((x,i)=>{ctx.fillStyle=x.color;ctx.fillRect(i*150,0,150,15)});ctx.textAlign='center';ctx.fillStyle='#743879';ctx.font='bold 40px sans-serif';ctx.fillText('미추홀 달콤 팡팡!',450,90);ctx.font='26px sans-serif';ctx.fillText('디저트 왕국 대모험',450,133);ctx.font='bold 40px sans-serif';ctx.fillText(lastResult.name,450,218,790);ctx.font='bold 80px sans-serif';ctx.fillText(lastResult.score.toLocaleString()+'점',450,326);ctx.font='30px sans-serif';ctx.fillText(modeLabel(lastResult.mode)+' · '+lastResult.stage+'단계 '+(lastResult.won?'성공':'도전 종료'),450,395);ctx.fillStyle='#c78913';ctx.font='45px sans-serif';ctx.fillText('★'.repeat(lastResult.stars)+'☆'.repeat(3-lastResult.stars),450,475);let a=document.createElement('a');a.download='michoo-candy-record.png';a.href=c.toDataURL('image/png');a.click()
 }
 function applySettings(){
- document.body.classList.toggle('reduce-motion',settings.motion);$('settingMotion').checked=settings.motion;$('settingSound').checked=settings.sound;$('settingMusic').checked=settings.music;$('settingVoice').checked=settings.voice;$('settingHint').checked=settings.hint;$('settingDelay').value=settings.delay;$('soundToggle').textContent=settings.sound?'🔊 소리 켜짐':'🔇 소리 꺼짐';$('motionToggle').textContent=settings.motion?'✨ 효과 줄임':'✨ 일반 효과';save(SETTINGS,settings);syncMusic()
+ document.body.classList.toggle('reduce-motion',settings.motion);if(settings.motion)fx.clear();$('settingMotion').checked=settings.motion;$('settingSound').checked=settings.sound;$('settingMusic').checked=settings.music;$('settingVoice').checked=settings.voice;$('settingHint').checked=settings.hint;$('settingDelay').value=settings.delay;$('soundToggle').textContent=settings.sound?'🔊 소리 켜짐':'🔇 소리 꺼짐';$('motionToggle').textContent=settings.motion?'✨ 효과 줄임':'✨ 일반 효과';save(SETTINGS,settings);syncMusic()
 }
 function changeSetting(k,v){settings[k]=v;applySettings()}
 for(let [id,k] of [['settingMotion','motion'],['settingSound','sound'],['settingMusic','music'],['settingVoice','voice'],['settingHint','hint']])$(id).onchange=e=>{unlockAudio();changeSetting(k,e.target.checked)};
